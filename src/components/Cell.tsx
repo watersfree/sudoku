@@ -288,7 +288,7 @@ const CellBase: React.FC<CellProps> = ({
                 transition={{ type: "spring", stiffness: 600, damping: 30 }}
                 style={{
                   fontFamily: "system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif",
-                  fontSize: "clamp(1.2rem, 5.5vw, 2.5rem)",
+                  fontSize: "clamp(1.1rem, 5.2cqi, 2.6rem)",
                   ...(isErrorInput ? {
                     filter: 'drop-shadow(0 0 2px rgba(255, 105, 97, 0.4))',
                   } : {}),
@@ -328,7 +328,7 @@ const CellBase: React.FC<CellProps> = ({
                   key={val}
                   style={{
                     fontFamily: "system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif",
-                    fontSize: "clamp(0.65rem, 1.8vw, 0.95rem)"
+                    fontSize: "clamp(0.58rem, 1.85cqi, 0.98rem)"
                   }}
                   className={`flex items-center justify-center leading-none font-black ${cell.notes.includes(val) ? themeStyles.noteText : 'text-transparent'} transition-colors duration-150`}
                 >

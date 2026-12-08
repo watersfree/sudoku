@@ -333,4 +333,115 @@ test.describe('Sudoku Web App Smoke Test', () => {
     await page.getByRole('button', { name: /一键解析并导入/ }).click();
     await expect(page.getByText(/不支持导入已全部填满的完结棋盘/)).toBeVisible();
   });
+
+  test('verifies desktop 3-column zero-scroll adaptive layout and removal of header install button', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.addInitScript(() => {
+      localStorage.setItem('sudoku_onboarding_v1', JSON.stringify({
+        completed: true,
+        step: 'idle',
+        practiceFinished: true,
+        tipsShown: {
+          pencilMode: true,
+          checkpointIntro: true,
+          conflictWarning: true,
+          victoryReplay: true,
+        },
+      }));
+    });
+
+    await page.goto('/');
+
+    // 1. Even if beforeinstallprompt fires, Home header has no install button (kept inside About modal only)
+    await page.evaluate(() => {
+      const evt = new Event('beforeinstallprompt') as Event & {
+        prompt?: () => Promise<void>;
+        userChoice?: Promise<{ outcome: 'dismissed' }>;
+      };
+      evt.prompt = async () => {};
+      evt.userChoice = Promise.resolve({ outcome: 'dismissed' });
+      window.dispatchEvent(evt);
+    });
+    await expect(page.locator('#btn-header-install-pwa')).toHaveCount(0);
+
+    // About modal still keeps the PWA install button
+    await page.getByRole('button', { name: '关于与导入导出' }).click();
+    await expect(page.locator('#btn-install-pwa')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 2. Start a game and assert exact board-height aligned rails (Left Nav | Center Board | Action Strip | 1-9 Stack) with zero scroll
+    await page.getByRole('button', { name: /开启.*挑战/i }).click();
+    const navRail = page.locator('[data-layout="game-nav-rail"]');
+    const boardFrame = page.locator('#sudoku-board-card-wrapper');
+    const controlPanel = page.locator('[data-layout="game-control-panel"]');
+    const actionRail = page.locator('[data-layout="game-action-rail"]');
+    const keypadRail = page.locator('[data-layout="game-keypad-rail"]');
+
+    await expect(boardFrame).toBeVisible({ timeout: 5000 });
+    await expect(navRail).toBeVisible();
+    await expect(controlPanel).toBeVisible();
+    await expect(actionRail).toBeVisible();
+    await expect(keypadRail).toBeVisible();
+
+    for (const vp of [
+      { width: 1024, height: 640 },
+      { width: 1280, height: 720 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp);
+      const navBox = await navRail.boundingBox();
+      const boardBox = await boardFrame.boundingBox();
+      const actionBox = await actionRail.boundingBox();
+      const keypadBox = await keypadRail.boundingBox();
+      expect(navBox).not.toBeNull();
+      expect(boardBox).not.toBeNull();
+      expect(actionBox).not.toBeNull();
+      expect(keypadBox).not.toBeNull();
+
+      // Strict horizontal order: Left Nav -> Board -> Action Strip -> 1-9 Stack
+      expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(boardBox!.x + 1);
+      expect(boardBox!.x + boardBox!.width).toBeLessThanOrEqual(actionBox!.x + 1);
+      expect(actionBox!.x + actionBox!.width).toBeLessThanOrEqual(keypadBox!.x + 1);
+
+      // Exact height and top/bottom alignment with the square board
+      expect(Math.abs(boardBox!.width - boardBox!.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(navBox!.height - boardBox!.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(actionBox!.height - boardBox!.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(keypadBox!.height - boardBox!.height)).toBeLessThanOrEqual(2);
+      expect(Math.abs(navBox!.y - boardBox!.y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(actionBox!.y - boardBox!.y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(keypadBox!.y - boardBox!.y)).toBeLessThanOrEqual(2);
+
+      // Everything stays completely inside viewport without scrollbars
+      expect(boardBox!.y).toBeGreaterThanOrEqual(0);
+      expect(boardBox!.y + boardBox!.height).toBeLessThanOrEqual(vp.height + 1);
+      expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(vp.height + 1);
+      expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(vp.height + 1);
+      expect(keypadBox!.y + keypadBox!.height).toBeLessThanOrEqual(vp.height + 1);
+
+      const scrollDims = await page.evaluate(() => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollDims.scrollHeight).toBeLessThanOrEqual(scrollDims.innerHeight + 1);
+      expect(scrollDims.scrollWidth).toBeLessThanOrEqual(scrollDims.innerWidth + 1);
+    }
+
+    // 3. Selecting a keypad number (1-9 horizontal stack) and opening Hint card keeps 1280x720 & 1440x900 scroll-free
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.locator('#kbd-col-5').click();
+    await expect(page.locator('#kbd-col-5')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#ctrl-hint').click();
+    await expect(page.getByRole('button', { name: /自动填入推荐值|执行排除/ })).toBeVisible({ timeout: 3000 });
+    const afterHintScroll = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(afterHintScroll.scrollHeight).toBeLessThanOrEqual(afterHintScroll.innerHeight + 1);
+    expect(afterHintScroll.scrollWidth).toBeLessThanOrEqual(afterHintScroll.innerWidth + 1);
+  });
 });

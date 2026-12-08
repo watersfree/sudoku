@@ -2355,7 +2355,8 @@ export default function App() {
       let startH = 50;
 
       if (kbdEl) {
-        const rect = kbdEl.getBoundingClientRect();
+        const tileEl = kbdEl.querySelector('.main-tile') ?? kbdEl;
+        const rect = tileEl.getBoundingClientRect();
         startX = rect.left;
         startY = rect.top;
         startW = rect.width;
@@ -2589,7 +2590,8 @@ export default function App() {
   const triggerDealingAnimation = (num: number) => {
     const kbdEl = document.getElementById(`kbd-col-${num}`);
     if (!kbdEl) return;
-    const kbdRect = kbdEl.getBoundingClientRect();
+    const tileEl = kbdEl.querySelector('.main-tile') ?? kbdEl;
+    const kbdRect = tileEl.getBoundingClientRect();
 
     const newCards: TempCard[] = [];
     const completedIndices: number[] = [];
@@ -3910,7 +3912,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`safe-area-shell min-h-screen min-h-[100dvh] ${C.bgApp} ${C.textApp} flex flex-col font-sans transition-colors duration-300 relative`}>
+      <div className={`safe-area-shell min-h-screen min-h-[100dvh] ${currentScreen === 'game' ? 'lg:h-[100dvh] lg:overflow-hidden' : ''} ${C.bgApp} ${C.textApp} flex flex-col font-sans transition-colors duration-300 relative`}>
       {/* Replay interaction guard with an explicit escape route. */}
       {isReplaying && (
         <div className="fixed inset-0 z-[100] cursor-default" aria-live="polite">
@@ -4208,21 +4210,6 @@ export default function App() {
                   {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
                 </button>
 
-                {/* PWA Install Button in Header when browser prompt is available */}
-                {!isNativeApp && deferredPrompt && !isPwaInstalled && (
-                  <button
-                    type="button"
-                    id="btn-header-install-pwa"
-                    onClick={handleInstallPWA}
-                    className="flex items-center gap-1.5 min-h-11 sm:min-h-0 py-1.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
-                    title="一键安装到桌面/主屏幕 (PWA)"
-                    aria-label="一键安装到桌面"
-                  >
-                    <Download size={14} />
-                    <span>安装应用</span>
-                  </button>
-                )}
-
                 {/* About / Info */}
                 <button
                   type="button"
@@ -4491,35 +4478,40 @@ export default function App() {
         {currentScreen === 'game' && (
           <motion.div
             key="game-screen"
+            data-layout="game-screen"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="flex-1 w-full max-w-[700px] mx-auto px-4 flex flex-col justify-center items-center gap-4 py-6"
+            className="flex-1 min-h-0 w-full max-w-[700px] lg:max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-4 lg:py-3 flex flex-col lg:flex-row justify-center items-center gap-3 sm:gap-4 lg:gap-4 xl:gap-5"
           >
-            {/* Header: Go home, Game details back-pause logic */}
-            <div className={`w-full flex flex-wrap sm:flex-nowrap justify-between items-center ${C.topBarBg} px-2 sm:px-4 py-2 sm:py-3 rounded-2xl shadow-sm border ${C.borderBase} transition-colors duration-300`}>
+            {/* Left Vertical Bar (desktop, height = board) / Top Bar (mobile) */}
+            <nav
+              data-layout="game-nav-rail"
+              aria-label="对局导航与存档"
+              className={`w-full lg:w-[68px] xl:w-[76px] sudoku-rail-height lg:shrink-0 flex flex-wrap sm:flex-nowrap lg:flex-col justify-between items-center ${C.topBarBg} px-2 sm:px-4 lg:px-1.5 py-2 sm:py-3 lg:py-2.5 rounded-2xl shadow-sm border ${C.borderBase} transition-colors duration-300`}
+            >
               
-              {/* Left Back Arrow + Difficulty Star */}
-              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              {/* Back Arrow + Difficulty Star */}
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0 lg:order-1 lg:flex-col lg:gap-1.5">
                 <button
                   type="button"
                   onClick={returnToHome}
-                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all border ${C.iconBtn} flex items-center justify-center`}
+                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 lg:w-9 lg:h-9 xl:w-10 xl:h-10 rounded-lg sm:rounded-xl transition-all border ${C.iconBtn} flex items-center justify-center`}
                   title="返回主页 (自动保存)"
                   aria-label="返回主页（自动保存）"
                 >
-                  <ArrowLeft className="size-3.5 sm:size-4" />
+                  <ArrowLeft className="size-3.5 sm:size-4 xl:size-[18px] shrink-0" />
                 </button>
                 {/* 难度星标 */}
                 <div 
-                  className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl border border-gray-500/10 bg-gray-500/5 flex items-center justify-center transition-all cursor-help"
-                  title={`当前难度: ${getDifficultyLabel(difficulty)}`}
+                  className="p-1.5 sm:p-2 lg:w-9 lg:h-9 xl:w-10 xl:h-10 rounded-lg sm:rounded-xl border border-gray-500/15 bg-gray-500/10 flex items-center justify-center transition-all cursor-help"
+                  title={`当前难度: ${isDailyChallenge ? '每日挑战' : getDifficultyLabel(difficulty)}`}
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"
-                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 filter drop-shadow-xs transition-colors duration-300 ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 xl:w-[18px] xl:h-[18px] shrink-0 filter drop-shadow-xs transition-colors duration-300 ${
                       difficulty === 'gentle' ? 'fill-emerald-500 stroke-emerald-600' :
                       difficulty === 'easy' ? 'fill-[#30D158] stroke-[#24a142]' :
                       difficulty === 'medium' ? 'fill-amber-500 stroke-amber-600' :
@@ -4536,65 +4528,65 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Checkpoints Bar inline */}
-              <div className="order-3 sm:order-none basis-full sm:basis-auto w-full sm:w-auto flex-1 max-w-[390px] mx-0 sm:mx-2 mt-2 sm:mt-0 flex justify-between items-center gap-1 sm:gap-2">
-                {/* Desktop Version: Three slots in a row */}
-                <div className="hidden sm:flex flex-1 items-center gap-1.5 sm:gap-2.5">
+              {/* Checkpoints Bar (middle vertical stack on lg left rail) */}
+              <div className="order-3 sm:order-none lg:order-2 basis-full sm:basis-auto w-full sm:w-auto lg:w-full flex-1 lg:flex-none max-w-[390px] lg:max-w-none mx-0 sm:mx-2 lg:mx-0 mt-2 sm:mt-0 flex lg:flex-col justify-between items-center gap-1 sm:gap-2 lg:gap-2">
+                {/* Desktop & Tablet Version: Three slots (row on sm..md, vertical capsules on lg+) */}
+                <div className="hidden sm:flex lg:flex-col flex-1 lg:flex-none lg:w-full items-center gap-1.5 sm:gap-2 lg:gap-1.5">
                   {[1, 2, 3].map(slotId => {
                     const cp = checkpoints[slotId];
                     return (
                       <div 
                         key={slotId} 
-                        className={`flex-1 flex items-center justify-between gap-1 p-1 rounded-xl bg-gray-500/10 border ${
+                        className={`flex-1 lg:flex-none lg:w-full flex lg:flex-col items-center justify-between gap-1 lg:gap-1 p-1 lg:py-1.5 lg:px-1 rounded-xl border ${
                           cp 
-                            ? (isDarkMode ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-emerald-500/30 bg-emerald-500/5') 
-                            : (isDarkMode ? 'border-zinc-700/50' : 'border-slate-300/40')
-                        } ${cp ? 'opacity-100' : 'opacity-55 hover:opacity-100'} shadow-sm transition-all duration-300 hover:scale-[1.02]`}
+                            ? (isDarkMode ? 'border-emerald-500/45 bg-emerald-500/10' : 'border-emerald-600/35 bg-emerald-500/10') 
+                            : (isDarkMode ? 'border-zinc-700/70 bg-zinc-800/45' : 'border-[#C8C0B4] bg-[#EAE4D9]/75')
+                        } ${cp ? 'opacity-100' : 'opacity-85 hover:opacity-100'} shadow-xs transition-all duration-200`}
                       >
-                        {/* Slot number badge and tiny indicator */}
-                        <div className="flex items-center gap-0.5 pl-0.5 select-none">
-                          <span className={`text-[10px] sm:text-xs font-black ${isDarkMode ? 'text-[#30D158]/90' : 'text-[#4C8577]'} w-3 text-center`}>
+                        {/* Slot number badge and state dot */}
+                        <div className="flex items-center justify-center gap-0.5 pl-0.5 lg:pl-0 select-none">
+                          <span className={`text-[10px] sm:text-xs xl:text-[13px] font-black ${isDarkMode ? 'text-[#30D158]' : 'text-[#3E5C49]'} leading-none`}>
                             {slotId}
                           </span>
                           {cp && (
-                            <span className="w-1 h-1 rounded-full bg-emerald-500" title="已存储数据" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="已存储数据" />
                           )}
                         </div>
                         
-                        <div className="flex items-center gap-1.5">
-                          {/* Save Trigger - Custom Action */}
+                        <div className="flex lg:flex-col items-center gap-1.5 lg:gap-1">
+                          {/* Save Trigger */}
                           <button
                             type="button"
                             onClick={() => saveToCheckpoint(slotId)} 
                             title={`保存盘面到档位 ${slotId}`}
                             aria-label={`保存盘面到档位 ${slotId}`}
-                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all border ${
+                            className={`w-7 h-7 sm:w-8 sm:h-8 lg:w-8 lg:h-7 xl:w-9 xl:h-8 rounded-lg flex items-center justify-center transition-all border ${
                               cp 
-                                ? 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 border-blue-500/30 font-medium' 
-                                : 'bg-blue-500/5 hover:bg-blue-500/15 text-blue-500/60 hover:text-blue-500 border-blue-500/10 opacity-75 hover:opacity-100'
+                                ? (isDarkMode ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 border-sky-400/40' : 'bg-sky-600/15 hover:bg-sky-600/25 text-sky-700 border-sky-600/30')
+                                : (isDarkMode ? 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-400/90 hover:text-sky-300 border-sky-500/25' : 'bg-sky-600/10 hover:bg-sky-600/20 text-sky-700/80 hover:text-sky-800 border-sky-600/20')
                             } active:scale-95`}
                           >
-                            <Save size={13} className="sm:size-[15px]" />
+                            <Save size={13} className="sm:size-[14px] xl:size-[15px]" />
                           </button>
                           
-                          {/* Load Trigger - Custom Action */}
+                          {/* Load Trigger */}
                           {cp ? (
                             <button
                               type="button"
                               onClick={() => loadFromCheckpoint(slotId)} 
                               title={`从档位 ${slotId} 读取并载入游戏`}
                               aria-label={`从档位 ${slotId} 读取并载入游戏`}
-                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-emerald-500/15 hover:bg-emerald-500/25 ${isDarkMode ? 'text-[#30D158]' : 'text-[#4C8577]'} active:scale-95 transition-all border border-emerald-500/30`}
+                              className={`w-7 h-7 sm:w-8 sm:h-8 lg:w-8 lg:h-7 xl:w-9 xl:h-8 rounded-lg flex items-center justify-center bg-emerald-500/15 hover:bg-emerald-500/25 ${isDarkMode ? 'text-[#30D158]' : 'text-[#3E5C49]'} active:scale-95 transition-all border border-emerald-500/35`}
                             >
-                              <FolderOpen size={13} className="sm:size-[15px]" />
+                              <FolderOpen size={13} className="sm:size-[14px] xl:size-[15px]" />
                             </button>
                           ) : (
                             <div 
                               title="该档位目前为空"
                               aria-hidden="true"
-                              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center bg-gray-500/5 text-gray-500/15 border border-transparent select-none cursor-not-allowed"
+                              className={`w-7 h-7 sm:w-8 sm:h-8 lg:w-8 lg:h-7 xl:w-9 xl:h-8 rounded-lg flex items-center justify-center border border-transparent select-none cursor-not-allowed ${isDarkMode ? 'bg-zinc-900/40 text-zinc-500/40' : 'bg-black/5 text-stone-400/60'}`}
                             >
-                              <FolderOpen size={13} className="sm:size-[15px] opacity-20" />
+                              <FolderOpen size={13} className="sm:size-[14px] xl:size-[15px]" />
                             </div>
                           )}
                         </div>
@@ -4648,11 +4640,11 @@ export default function App() {
                             aria-label={`保存盘面到档位 ${slotId}`}
                             className={`w-11 h-11 rounded-md flex items-center justify-center transition-all border ${
                               cp 
-                                ? 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 border-blue-500/30 font-medium' 
-                                : 'bg-blue-500/5 hover:bg-blue-500/15 text-blue-500/60 hover:text-blue-500 border-blue-500/10'
+                                ? (isDarkMode ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 border-sky-400/40' : 'bg-sky-600/15 hover:bg-sky-600/25 text-sky-700 border-sky-600/30')
+                                : (isDarkMode ? 'bg-sky-500/10 hover:bg-sky-500/20 text-sky-400/90 hover:text-sky-300 border-sky-500/25' : 'bg-sky-600/10 hover:bg-sky-600/20 text-sky-700/85 hover:text-sky-800 border-sky-600/20')
                             } active:scale-95`}
                           >
-                            <Save size={11} />
+                            <Save size={13} />
                           </button>
                           
                           {/* Load Trigger - Custom Action */}
@@ -4662,17 +4654,17 @@ export default function App() {
                               onClick={() => loadFromCheckpoint(slotId)} 
                               title={`从档位 ${slotId} 读取并载入游戏`}
                               aria-label={`从档位 ${slotId} 读取并载入游戏`}
-                              className={`w-11 h-11 rounded-md flex items-center justify-center bg-emerald-500/15 hover:bg-emerald-500/25 ${isDarkMode ? 'text-[#30D158]' : 'text-[#4C8577]'} active:scale-95 transition-all border border-emerald-500/30`}
+                              className={`w-11 h-11 rounded-md flex items-center justify-center bg-emerald-500/15 hover:bg-emerald-500/25 ${isDarkMode ? 'text-[#30D158]' : 'text-[#3E5C49]'} active:scale-95 transition-all border border-emerald-500/35`}
                             >
-                              <FolderOpen size={11} />
+                              <FolderOpen size={13} />
                             </button>
                           ) : (
                             <div 
                               title="该档位目前为空"
                               aria-hidden="true"
-                              className="w-11 h-11 rounded-md flex items-center justify-center bg-gray-500/5 text-gray-500/15 border border-transparent select-none cursor-not-allowed"
+                              className={`w-11 h-11 rounded-md flex items-center justify-center border border-transparent select-none cursor-not-allowed ${isDarkMode ? 'bg-zinc-900/40 text-zinc-500/45' : 'bg-black/5 text-stone-400/60'}`}
                             >
-                              <FolderOpen size={11} className="opacity-20" />
+                              <FolderOpen size={13} />
                             </div>
                           )}
                         </div>
@@ -4699,23 +4691,23 @@ export default function App() {
                   onClick={clearAllCheckpoints}
                   title="清除所有游戏存档"
                   aria-label="清除所有游戏存档"
-                  className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1 sm:p-2 rounded-md sm:rounded-xl transition-all border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 text-red-500 flex items-center justify-center shadow-sm active:scale-95 shrink-0"
+                  className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1 sm:p-2 lg:w-9 lg:h-9 xl:w-10 xl:h-10 rounded-md sm:rounded-xl transition-all border border-red-500/25 bg-red-500/10 hover:bg-red-500/20 text-red-500 flex items-center justify-center shadow-xs active:scale-95 shrink-0"
                 >
-                  <Trash2 className="size-3 sm:size-4" />
+                  <Trash2 className="size-3 sm:size-4 xl:size-[18px] shrink-0" />
                 </button>
               </div>
 
-              {/* Pause & Timer Module */}
-              <div className="flex items-center gap-1 sm:gap-2 shrink-0 relative">
+              {/* Audio, Timer & Pause Module (bottom of lg left rail, all upright) */}
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0 relative lg:order-3 lg:flex-col lg:items-center lg:gap-1.5 lg:w-full">
                 {/* Rules & Audio Settings */}
                 <button
                   type="button"
                   onClick={() => setIsSoundSettingsOpen(true)}
-                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all border ${C.iconBtn} flex items-center justify-center`}
+                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 lg:w-9 lg:h-9 xl:w-10 xl:h-10 rounded-lg sm:rounded-xl transition-all border ${C.iconBtn} flex items-center justify-center`}
                   title="音效与音量设置"
                   aria-label="音效与音量设置"
                 >
-                  <Volume2 className="size-3.5 sm:size-4" />
+                  <Volume2 className="size-3.5 sm:size-4 xl:size-[18px] shrink-0" />
                 </button>
 
                 <Timer
@@ -4725,6 +4717,7 @@ export default function App() {
                   isPaused={isPaused}
                   onTick={handleTimerTick}
                   formatTime={formatTime}
+                  className="lg:w-full lg:justify-center lg:px-1 lg:py-1.5"
                   pillBgClass={C.timePillBg}
                   pillTextClass={C.timePillText}
                   pillDotClass={C.timePillDot}
@@ -4736,7 +4729,7 @@ export default function App() {
                   disabled={isWon || isReplaying}
                   aria-pressed={isPaused}
                   aria-label={isPaused ? '继续游戏' : '暂停游戏'}
-                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all border ${
+                  className={`min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 p-1.5 sm:p-2 lg:w-9 lg:h-9 xl:w-10 xl:h-10 rounded-lg sm:rounded-xl transition-all border ${
                     isWon || isReplaying
                       ? `${C.iconBtn} opacity-40 cursor-not-allowed`
                       : isPaused
@@ -4745,19 +4738,17 @@ export default function App() {
                   } flex items-center justify-center`}
                   title={isPaused ? '继续游戏' : '暂停游戏'}
                 >
-                  <Pause className="size-3.5 sm:size-4" />
+                  <Pause className="size-3.5 sm:size-4 xl:size-[18px] shrink-0" />
                 </button>
               </div>
 
-            </div>
+            </nav>
 
-
-
-            {/* Game Board container WITH secure suspension blurring */}
+            {/* Center Stage: Adaptive Square Sudoku Board */}
             <div
               id="sudoku-board-card-wrapper"
               data-layout="board-frame"
-              className="relative w-full aspect-square rounded-2xl overflow-hidden shadow-lg select-none"
+              className="sudoku-board-stage relative w-full aspect-square lg:shrink-0 rounded-2xl overflow-hidden shadow-xl select-none"
             >
               
               {/* Blur Overlay panel when game is paused */}
@@ -5302,6 +5293,12 @@ export default function App() {
               </div>
             </div>
 
+            {/* Right Control Strips (desktop: exact board height [5 Actions | 1-9 Stack]) / Bottom Controls (mobile) */}
+            <section
+              data-layout="game-control-panel"
+              aria-label="对局操作与数字面板"
+              className="w-full lg:w-auto lg:shrink-0 flex flex-col lg:flex-row lg:items-center gap-2 sm:gap-3 lg:gap-3 xl:gap-4 transition-colors duration-300"
+            >
             {isWon && !showVictoryModal && !isReplaying ? (() => {
               const moves = orderedMoves;
               const totalSteps = moves.length;
@@ -5330,10 +5327,10 @@ export default function App() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96, y: 10 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  className={`w-full max-w-[700px] ${C.topBarBg} rounded-2xl p-3.5 border ${C.borderBase} shadow-lg flex flex-col gap-2.5 mt-4 z-20 relative select-none`}
+                  className={`w-full max-w-[700px] lg:w-[272px] xl:w-[300px] ${C.topBarBg} rounded-2xl p-3.5 border ${C.borderBase} shadow-lg flex flex-col gap-2.5 lg:gap-3 mt-1 lg:mt-0 z-20 relative select-none`}
                 >
                   {/* 极简步骤信息栏 */}
-                  <div className="flex items-center justify-between text-left px-1 h-6">
+                  <div className="flex items-center justify-between text-left px-1 min-h-6 gap-2">
                     <div className="flex items-center gap-1.5 overflow-hidden">
                       <Eye size={14} className="text-amber-500 shrink-0" />
                       <span className={`text-xs font-bold ${C.title} truncate whitespace-nowrap`}>
@@ -5353,7 +5350,7 @@ export default function App() {
                           🔥 难点突破 #{difficultyRank}
                         </span>
                       ) : (
-                        <span className="text-[10px] opacity-40 font-mono hidden sm:inline select-none">
+                        <span className="text-[10px] opacity-40 font-mono hidden sm:inline lg:hidden select-none">
                           Classic Masters Review
                         </span>
                       )}
@@ -5435,7 +5432,7 @@ export default function App() {
                   </div>
 
                   {/* 控制栏：推导控制器 + 操作按键 */}
-                  <div className="flex items-center justify-between gap-2.5 pt-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     {/* 极简播放组 */}
                     <div className="flex items-center gap-1 bg-gray-500/5 dark:bg-black/15 p-0.5 rounded-lg border border-gray-500/5 shrink-0">
                       <button
@@ -5520,24 +5517,26 @@ export default function App() {
                     </div>
 
                     {/* 右侧动作按钮 */}
-                    <div className="flex items-center gap-1.5 font-sans">
+                    <div className="flex items-center gap-1.5 font-sans lg:w-full lg:grid lg:grid-cols-2">
                       <button
+                        type="button"
                         onClick={() => {
                           setIsReviewPlaying(false);
                           setShowVictoryModal(true);
                         }}
-                        className="py-1.5 px-3 rounded-lg font-bold text-[11px] bg-amber-500 hover:bg-amber-600 text-white transition-all text-center active:scale-95 shadow-xs flex items-center gap-1"
+                        className="py-1.5 lg:py-2 px-3 rounded-lg font-bold text-[11px] lg:text-xs bg-amber-500 hover:bg-amber-600 text-white transition-all text-center active:scale-95 shadow-xs flex items-center justify-center gap-1"
                       >
                         <Sparkles size={11} />
                         <span>结算</span>
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
                           setIsReviewPlaying(false);
                           setIsWon(false);
                           setCurrentScreen('home');
                         }}
-                        className="py-1.5 px-3 rounded-lg font-bold text-[11px] bg-gray-500/10 hover:bg-gray-500/15 border border-gray-500/10 transition-all text-center text-slate-400 active:scale-95 flex items-center gap-1"
+                        className="py-1.5 lg:py-2 px-3 rounded-lg font-bold text-[11px] lg:text-xs bg-gray-500/10 hover:bg-gray-500/15 border border-gray-500/10 transition-all text-center text-slate-400 active:scale-95 flex items-center justify-center gap-1"
                       >
                         <ArrowLeft size={11} />
                         <span>主页</span>
@@ -5548,37 +5547,37 @@ export default function App() {
               );
             })() : (
               <>
-                {/* 提示卡片 (Hint Explanation Card) */}
+                {/* 提示卡片 (Hint Explanation Card: above tools on mobile, companion side card on desktop without breaking rail height) */}
                 <AnimatePresence>
                   {(showHintPanel || activeHint?.type === 'error' || activeHint?.type === 'answer_assistance') && activeHint && (
                     <motion.div
-                      initial={{ opacity: 0, height: 0, y: 15 }}
-                      animate={{ opacity: 1, height: 'auto', y: 0 }}
-                      exit={{ opacity: 0, height: 0, y: 15 }}
-                      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                      className={`w-full p-4 rounded-3xl border shadow-md flex flex-col gap-3 relative overflow-hidden transition-all duration-300 mt-2 sm:mt-4 ${
+                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                      className={`w-full shrink-0 lg:order-3 lg:fixed lg:bottom-4 lg:right-4 lg:w-[280px] lg:z-40 lg:shadow-2xl 2xl:static 2xl:w-[244px] 2xl:self-center 2xl:z-auto 2xl:shadow-md p-3.5 rounded-2xl border shadow-md flex flex-col gap-2.5 relative transition-colors duration-300 mt-1 lg:mt-0 backdrop-blur-md ${
                         activeHint.type === 'error'
-                          ? 'bg-red-500/5 border-red-500/20 text-red-900 dark:text-red-200'
+                          ? (isDarkMode ? 'bg-[#351F22]/95 border-red-500/35 text-red-100' : 'bg-[#F7E8E8]/95 border-red-500/30 text-red-900')
                           : activeHint.type === 'answer_assistance'
-                          ? 'bg-fuchsia-500/5 border-fuchsia-500/30 text-fuchsia-950 dark:text-fuchsia-200 shadow-[0_0_15px_rgba(217,70,239,0.15)]'
-                          : 'bg-amber-500/5 border-amber-500/20 text-amber-900 dark:text-amber-100'
+                          ? (isDarkMode ? 'bg-[#331F36]/95 border-fuchsia-500/35 text-fuchsia-100 shadow-[0_0_15px_rgba(217,70,239,0.15)]' : 'bg-[#F5E8F7]/95 border-fuchsia-500/30 text-fuchsia-950')
+                          : (isDarkMode ? 'bg-[#2E2A21]/95 border-amber-500/35 text-amber-100' : 'bg-[#F5EEDB]/95 border-amber-500/30 text-amber-950')
                       }`}
                     >
                       {/* Top Bar inside Card */}
-                      <div className="flex justify-between items-start">
-                        <div className="flex items-center gap-2">
-                          <span className={`p-1.5 rounded-xl flex items-center justify-center ${
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`p-1.5 rounded-xl flex items-center justify-center shrink-0 ${
                             activeHint.type === 'error'
                               ? 'bg-red-500/10 text-red-500 border border-red-500/20'
                               : activeHint.type === 'answer_assistance'
                               ? 'bg-fuchsia-500/20 text-fuchsia-500 border border-fuchsia-500/30'
                               : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
                           }`}>
-                            {activeHint.type === 'error' ? <Info size={16} /> : activeHint.type === 'answer_assistance' ? <AlertTriangle size={16} /> : <Sparkles size={16} />}
+                            {activeHint.type === 'error' ? <Info size={15} /> : activeHint.type === 'answer_assistance' ? <AlertTriangle size={15} /> : <Sparkles size={15} />}
                           </span>
-                          <div>
-                            <span className="text-[9px] uppercase tracking-wider font-extrabold opacity-40">智能逻辑提示 • Hint</span>
-                            <h4 className={`font-black text-xs sm:text-sm mt-0.5 ${C.title}`}>
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-bold opacity-60">智能逻辑提示</span>
+                            <h4 className={`font-black text-xs sm:text-sm leading-snug ${C.title}`}>
                               {activeHint.title}
                             </h4>
                           </div>
@@ -5588,31 +5587,33 @@ export default function App() {
                           type="button"
                           onClick={() => setActiveHint(null)}
                           aria-label="关闭逻辑提示"
-                          className="min-h-9 min-w-9 flex items-center justify-center rounded-lg hover:bg-gray-500/10 transition-colors text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                          className="min-h-9 min-w-9 flex items-center justify-center rounded-lg hover:bg-gray-500/10 transition-colors text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 shrink-0"
                         >
                           <X size={15} />
                         </button>
                       </div>
 
                       {/* Detail Description */}
-                      <div className="text-xs opacity-85 leading-relaxed pr-2 font-medium">
+                      <div className="text-xs opacity-85 leading-relaxed font-medium">
                         {activeHint.desc || activeHint.message}
                       </div>
 
                       {/* Action Button */}
                       {activeHint.type !== 'error' && (
-                        <div className="flex gap-2 justify-end mt-1 border-t border-dashed border-gray-500/10 pt-3">
+                        <div className="flex flex-wrap gap-2 justify-end border-t border-dashed border-gray-500/15 pt-2.5">
                           <button
+                            type="button"
                             onClick={() => setActiveHint(null)}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
                               isDarkMode ? 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             } transition-all active:scale-95`}
                           >
                             关闭提示
                           </button>
                           <button
+                            type="button"
                             onClick={applyHint}
-                            className={`px-4 py-2 rounded-xl text-xs font-black text-white shadow-md active:scale-95 transition-all flex items-center gap-1.5 ${
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-black text-white shadow-md active:scale-95 transition-all flex items-center gap-1.5 ${
                               activeHint.cellIndex !== null && activeHint.val !== undefined
                                 ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/10'
                                 : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/10'
@@ -5638,27 +5639,30 @@ export default function App() {
 
                 {/* 结算调试面板 (Settlement Debug Panel) */}
                 {import.meta.env.DEV && showDebugPanel && (
-                  <div className="w-full flex flex-col gap-2 p-3 rounded-2xl border border-rose-500/20 bg-rose-500/5 mt-2 sm:mt-4">
+                  <div className="w-full lg:fixed lg:bottom-4 lg:left-4 lg:w-[260px] lg:z-40 flex flex-col gap-2 p-3 rounded-2xl border border-rose-500/20 bg-rose-500/10 backdrop-blur-md mt-1 lg:mt-0">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-rose-500 flex items-center gap-1.5 uppercase font-mono">
                         <Sparkles size={11} className="text-rose-500 animate-pulse" />
-                        结算与动画调试面板 (DEBUG PANEL)
+                        结算与动画调试面板 (DEBUG)
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 mt-1">
                       <button
+                        type="button"
                         onClick={debugFillLeavingOne}
                         className="py-1.5 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold bg-amber-500/10 border border-amber-500/20 text-amber-600 hover:bg-amber-500/15 active:scale-95 transition-all text-center flex items-center justify-center gap-1"
                       >
                         <span>只留一格</span>
                       </button>
                       <button
+                        type="button"
                         onClick={debugTriggerImmediateWin}
                         className="py-1.5 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold bg-green-500/10 border border-green-500/20 text-green-600 hover:bg-green-500/15 active:scale-95 transition-all text-center flex items-center justify-center gap-1"
                       >
                         <span>一键过关</span>
                       </button>
                       <button
+                        type="button"
                         onClick={debugDirectOpenVictoryModal}
                         className="py-1.5 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold bg-blue-500/10 border border-blue-500/20 text-blue-600 hover:bg-blue-500/15 active:scale-95 transition-all text-center flex items-center justify-center gap-1"
                       >
@@ -5668,56 +5672,62 @@ export default function App() {
                   </div>
                 )}
 
-                {/* 核心操作键列表 */}
-                <div className="w-full grid grid-cols-5 gap-1.5 sm:gap-2.5 mt-2 sm:mt-4 font-medium z-20 relative">
+                {/* 核心操作键列表 (5-col row on mobile / exact board-height 5-key vertical strip on lg+) */}
+                <div
+                  data-layout="game-action-rail"
+                  className="w-full shrink-0 grid grid-cols-5 gap-1.5 sm:gap-2.5 mt-1 sm:mt-2 lg:mt-0 lg:order-1 lg:flex lg:flex-col lg:justify-between lg:gap-2.5 lg:w-[68px] xl:w-[76px] sudoku-rail-height font-medium z-20 relative"
+                >
                   {/* 撤销(Undo) */}
                   <button
+                    type="button"
                     id="ctrl-undo"
                     onClick={handleUndo}
                     disabled={undoStack.length === 0 || isPaused}
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border shadow-sm transition-all duration-100 ${
+                    className={`lg:flex-1 lg:w-full flex flex-col items-center justify-center py-2.5 px-1 lg:py-0 rounded-2xl border shadow-sm transition-all duration-100 ${
                       undoStack.length === 0 || isPaused
                         ? `opacity-40 cursor-not-allowed ${C.bottomBtnDisabled}`
                         : `${C.bottomBtn} active:scale-95`
                     }`}
                   >
-                    <Undo size={18} className={C.bottomBtnIcon} />
-                    <span className={`text-[10px] ${C.bottomBtnSub} font-bold mt-1`}>撤销</span>
+                    <Undo className={`size-[19px] lg:size-5 xl:size-[22px] ${C.bottomBtnIcon}`} />
+                    <span className={`text-[10px] lg:text-xs xl:text-[13px] ${C.bottomBtnSub} font-bold mt-1 lg:mt-1.5`}>撤销</span>
                   </button>
 
                   {/* 重做(Redo) */}
                   <button
+                    type="button"
                     id="ctrl-redo"
                     onClick={handleRedo}
                     disabled={redoStack.length === 0 || isPaused}
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border shadow-sm transition-all duration-100 ${
+                    className={`lg:flex-1 lg:w-full flex flex-col items-center justify-center py-2.5 px-1 lg:py-0 rounded-2xl border shadow-sm transition-all duration-100 ${
                       redoStack.length === 0 || isPaused
                         ? `opacity-40 cursor-not-allowed ${C.bottomBtnDisabled}`
                         : `${C.bottomBtn} active:scale-95`
                     }`}
                   >
-                    <Redo size={18} className={C.bottomBtnIcon} />
-                    <span className={`text-[10px] ${C.bottomBtnSub} font-bold mt-1`}>重做</span>
+                    <Redo className={`size-[19px] lg:size-5 xl:size-[22px] ${C.bottomBtnIcon}`} />
+                    <span className={`text-[10px] lg:text-xs xl:text-[13px] ${C.bottomBtnSub} font-bold mt-1 lg:mt-1.5`}>重做</span>
                   </button>
 
                   {/* 擦除(Erase) */}
                   <button
+                    type="button"
                     id="ctrl-erase"
                     onClick={handleEraseButtonClick}
                     onDoubleClick={handleEraseButtonDoubleClick}
                     disabled={isPaused}
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border shadow-sm transition-all duration-100 relative ${
+                    className={`lg:flex-1 lg:w-full flex flex-col items-center justify-center py-2.5 px-1 lg:py-0 rounded-2xl border shadow-sm transition-all duration-100 relative ${
                       isPaused
                         ? `opacity-40 cursor-not-allowed ${C.bottomBtnDisabled} border-transparent`
                         : isEraseLocked
                         ? `bg-red-500/20 border-red-500/60 text-red-500 active:scale-95 shadow-[0_0_10px_rgba(239,68,68,0.25)]`
                         : isEraseMode
                         ? `bg-red-500/10 border-red-500/30 text-red-500 active:scale-95`
-                        : `${C.bottomBtn} border-transparent active:scale-95`
+                        : `${C.bottomBtn} active:scale-95`
                     }`}
                   >
-                    <Eraser size={18} className={isEraseLocked ? 'text-red-500 animate-pulse' : isEraseMode ? 'text-red-500' : C.eraserIcon} />
-                    <span className={`text-[10px] ${isEraseLocked ? 'text-red-500 font-black' : isEraseMode ? 'text-red-500' : C.bottomBtnSub} font-bold mt-1`}>
+                    <Eraser className={`size-[19px] lg:size-5 xl:size-[22px] ${isEraseLocked ? 'text-red-500 animate-pulse' : isEraseMode ? 'text-red-500' : C.eraserIcon}`} />
+                    <span className={`text-[10px] lg:text-xs xl:text-[13px] ${isEraseLocked ? 'text-red-500 font-black' : isEraseMode ? 'text-red-500' : C.bottomBtnSub} font-bold mt-1 lg:mt-1.5`}>
                       {isEraseLocked ? '已锁定' : '擦除'}
                     </span>
                     {/* Locked dot badge */}
@@ -5728,10 +5738,11 @@ export default function App() {
 
                   {/* 笔记模式切换(Pencil Mode) */}
                   <button
+                    type="button"
                     id="ctrl-pencil"
                     onClick={() => setIsPencilMode(prev => !prev)}
                     disabled={isPaused}
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border shadow-sm transition-all duration-100 relative ${
+                    className={`lg:flex-1 lg:w-full flex flex-col items-center justify-center py-2.5 px-1 lg:py-0 rounded-2xl border shadow-sm transition-all duration-100 relative ${
                       isPaused
                         ? `opacity-40 cursor-not-allowed ${C.bottomBtnDisabled}`
                         : isPencilMode
@@ -5739,13 +5750,13 @@ export default function App() {
                         : `${C.bottomBtn} active:scale-95`
                     }`}
                   >
-                    <Pencil size={18} className={isPencilMode ? C.pencilActiveIcon : C.bottomBtnIcon} />
-                    <span className={`text-[10px] font-black mt-1 ${isPencilMode ? C.pencilActiveIcon : C.bottomBtnSub}`}>
+                    <Pencil className={`size-[19px] lg:size-5 xl:size-[22px] ${isPencilMode ? C.pencilActiveIcon : C.bottomBtnIcon}`} />
+                    <span className={`text-[10px] lg:text-xs xl:text-[13px] font-black mt-1 lg:mt-1.5 ${isPencilMode ? C.pencilActiveIcon : C.bottomBtnSub}`}>
                       {isPencilMode ? '笔记' : '大字'}
                     </span>
                     
                     {/* 小提示点 */}
-                    <span className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${isPencilMode ? `${C.pencilActiveDot} animate-pulse` : (isDarkMode ? 'bg-zinc-600' : 'bg-[#DCE5E0]')}`}></span>
+                    <span className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isPencilMode ? `${C.pencilActiveDot} animate-pulse` : (isDarkMode ? 'bg-zinc-600' : 'bg-[#DCE5E0]')}`}></span>
                   </button>
 
                   {/* 提示(Hint) 与长按全候选隐藏彩蛋 */}
@@ -5761,7 +5772,7 @@ export default function App() {
                     disabled={isPaused}
                     title="轻触查看智能提示，长按3秒触发高阶全候选彩蛋"
                     aria-label="提示（长按3秒触发全候选）"
-                    className={`flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border shadow-sm transition-all duration-100 relative overflow-hidden select-none ${
+                    className={`lg:flex-1 lg:w-full flex flex-col items-center justify-center py-2.5 px-1 lg:py-0 rounded-2xl border shadow-sm transition-all duration-100 relative overflow-hidden select-none ${
                       isPaused
                         ? `opacity-40 cursor-not-allowed ${C.bottomBtnDisabled}`
                         : `${C.hintBtnBg} active:scale-95`
@@ -5775,15 +5786,18 @@ export default function App() {
                         transition={{ duration: 3, ease: 'linear' }}
                       />
                     )}
-                    <Lightbulb size={18} className={!isPaused ? `${isHoldingHint ? 'text-amber-500 animate-bounce' : `${C.hintBtnIcon} animate-pulse`}` : C.bottomBtnIcon} />
-                    <span className={`text-[10px] font-bold mt-1 ${!isPaused ? (isHoldingHint ? 'text-amber-500 font-black' : C.hintBtnIcon) : C.bottomBtnSub}`}>
+                    <Lightbulb className={`size-[19px] lg:size-5 xl:size-[22px] ${!isPaused ? `${isHoldingHint ? 'text-amber-500 animate-bounce' : `${C.hintBtnIcon} animate-pulse`}` : C.bottomBtnIcon}`} />
+                    <span className={`text-[10px] lg:text-xs xl:text-[13px] font-bold mt-1 lg:mt-1.5 ${!isPaused ? (isHoldingHint ? 'text-amber-500 font-black' : C.hintBtnIcon) : C.bottomBtnSub}`}>
                       {isHoldingHint ? '蓄力中' : '提示'}
                     </span>
                   </button>
                 </div>
 
-                {/* 数字 1-9 输入面板 - 高级层叠物理滑板 */}
-                <div className="w-full max-w-[700px] mx-auto mt-2 sm:mt-4 mb-2 z-10 relative">
+                {/* 数字 1-9 输入面板 - 高级层叠物理滑板 (mobile 1x9 bottom / desktop exact board-height 9x1 right stack) */}
+                <div
+                  data-layout="game-keypad-rail"
+                  className="w-full shrink-0 max-w-[700px] lg:max-w-none lg:w-auto mx-auto lg:mx-0 mt-1 sm:mt-2 lg:mt-0 mb-1 lg:mb-0 lg:order-2 z-10 relative"
+                >
                   <div className="keyboard-row w-full">
                     {Array.from({ length: 9 }, (_, i) => i + 1).map(num => {
                       const itemsLeft = Math.max(0, remainingCounts[num] ?? 9);
@@ -5793,103 +5807,104 @@ export default function App() {
                       const isFinishedVisual = finished && !isNumDealing && !isReplaying;
                       const isNumSelected = selectedNumber === num;
 
-                      const tileBaseClass = "relative w-full shrink-0 aspect-square flex flex-col justify-center items-center rounded-[8px] transition-all duration-300";
+                      const tileBaseClass = "relative w-full shrink-0 aspect-square flex flex-col justify-center items-center rounded-[9px] transition-all duration-300";
                       const tileBgClass = C.padCard;
 
                       return (
-                        <button
-                          type="button"
-                          key={num}
-                          id={`kbd-col-${num}`}
-                          onClick={() => !isPaused && !isReplaying && handleNumberInput(num)}
-                          disabled={isPaused || isReplaying || isWon}
-                          aria-pressed={isNumSelected}
-                          aria-label={`数字 ${num}，剩余 ${itemsLeft} 个`}
-                          className={`key-column relative flex flex-col justify-between items-center appearance-none border-0 bg-transparent p-0 transition-[height,opacity,transform] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
-                            isPaused
-                              ? 'opacity-30 cursor-not-allowed'
-                              : isFinishedVisual 
-                              ? isNumSelected ? 'selected cursor-pointer opacity-80' : 'cursor-pointer opacity-40 grayscale' 
-                              : isNumSelected 
-                                ? 'selected cursor-pointer' 
-                                : 'cursor-pointer hover:opacity-90 hover:-translate-y-0.5 active:scale-95'
-                          }`}
-                          style={{ 
-                            width: 'var(--card-size)',
-                            height: isFinishedVisual ? 'calc(var(--card-size)*1.2)' : (isNumSelected ? 'var(--col-h-sel)' : 'var(--col-h-def)'),
-                            transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' 
-                          }}
-                        >
-                          {/* 🎓 Onboarding Bottom Card Highlight */}
-                          {(onboarding.step === 'newbie_practice' || onboarding.step === 'pro_practice') && num === 1 && !onboarding.practiceFinished && selectedNumber !== 1 && (
-                            <motion.div
-                              className="absolute inset-x-0 -top-1 bottom-0 border-[3px] border-emerald-500 rounded-[12px] z-30 pointer-events-none"
-                              animate={{
-                                boxShadow: [
-                                  "0 0 0 0px rgba(16, 185, 129, 0.5)",
-                                  "0 0 0 10px rgba(16, 185, 129, 0)",
-                                  "0 0 0 0px rgba(16, 185, 129, 0.5)"
-                                ]
-                              }}
-                              transition={{
-                                duration: 1.5,
-                                repeat: Infinity,
-                                ease: "easeInOut"
-                              }}
-                            />
-                          )}
-                          {isFinishedVisual ? (
-                            <div className={`w-full aspect-square rounded-[8px] ${C.padCardCheckBg} border flex items-center justify-center shrink-0 transition-all ${isNumSelected ? `${C.padCardSelOuter} ring-2 ring-[#4C8577]/20 scale-105` : C.borderBase.split(' ')[0]}`}>
-                              <span className={`text-xl font-black ${C.padCardCheckText}`}>{num}</span>
-                            </div>
-                          ) : (
-                            <>
-                              {/* connector 连线 */}
-                              <div className={`dashed-line absolute top-[10px] bottom-[10px] left-1/2 -translate-x-1/2 w-0 border-l-[2px] border-dashed ${C.dashLine} transition-opacity duration-300 pointer-events-none ${isNumSelected ? 'opacity-100' : 'opacity-0'}`} style={{ zIndex: 0 }} />
-
-                              {/* top-tile 主卡 */}
-                              <div className={`tile main-tile z-20 ${tileBaseClass} border-[1.5px] ${
-                                isNumSelected 
-                                  ? `${C.padCardSelBase} shadow-[0_4px_12px_rgba(76,133,119,0.2)] scale-[1.05]`
-                                  : tileBgClass
-                              }`}>
-                                <span className={`text-[25px] sm:text-[30px] font-sans leading-none ${isNumSelected ? 'font-black' : 'font-bold'}`}>
-                                  {num}
-                                </span>
+                        <div key={num} className="keyboard-row-cell">
+                          <button
+                            type="button"
+                            id={`kbd-col-${num}`}
+                            onClick={() => !isPaused && !isReplaying && handleNumberInput(num)}
+                            disabled={isPaused || isReplaying || isWon}
+                            aria-pressed={isNumSelected}
+                            aria-label={`数字 ${num}，剩余 ${itemsLeft} 个`}
+                            className={`key-column relative flex flex-col justify-between items-center appearance-none border-0 bg-transparent p-0 transition-[height,opacity,transform] duration-300 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
+                              isFinishedVisual ? 'key-column-finished' : ''
+                            } ${
+                              isPaused
+                                ? 'opacity-30 cursor-not-allowed'
+                                : isFinishedVisual 
+                                ? isNumSelected ? 'selected cursor-pointer opacity-80' : 'cursor-pointer opacity-40 grayscale' 
+                                : isNumSelected 
+                                  ? 'selected cursor-pointer' 
+                                  : 'cursor-pointer hover:opacity-90 hover:-translate-y-0.5 lg:hover:translate-y-0 lg:hover:-translate-x-0.5 active:scale-95'
+                            }`}
+                            style={{ 
+                              transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)' 
+                            }}
+                          >
+                            {/* 🎓 Onboarding Bottom Card Highlight */}
+                            {(onboarding.step === 'newbie_practice' || onboarding.step === 'pro_practice') && num === 1 && !onboarding.practiceFinished && selectedNumber !== 1 && (
+                              <motion.div
+                                className="absolute inset-x-0 -top-1 bottom-0 border-[3px] border-emerald-500 rounded-[12px] z-30 pointer-events-none"
+                                animate={{
+                                  boxShadow: [
+                                    "0 0 0 0px rgba(16, 185, 129, 0.5)",
+                                    "0 0 0 10px rgba(16, 185, 129, 0)",
+                                    "0 0 0 0px rgba(16, 185, 129, 0.5)"
+                                  ]
+                                }}
+                                transition={{
+                                  duration: 1.5,
+                                  repeat: Infinity,
+                                  ease: "easeInOut"
+                                }}
+                              />
+                            )}
+                            {isFinishedVisual ? (
+                              <div className={`finished-tile w-full aspect-square rounded-[9px] ${C.padCardCheckBg} border flex items-center justify-center shrink-0 transition-all ${isNumSelected ? `${C.padCardSelOuter} ring-2 ring-[#4C8577]/20 scale-105` : C.borderBase.split(' ')[0]}`}>
+                                <span className={`text-xl lg:text-[clamp(1.25rem,calc(var(--lg-card-size)*0.38),2rem)] font-black ${C.padCardCheckText}`}>{num}</span>
                               </div>
+                            ) : (
+                              <>
+                                {/* connector 连线 */}
+                                <div className={`dashed-line absolute ${C.dashLine} transition-opacity duration-300 pointer-events-none ${isNumSelected ? 'opacity-100' : 'opacity-0'}`} style={{ zIndex: 0 }} />
 
-                              {/* sub-tiles 底部堆叠 */}
-                              {itemsLeft > 1 && Array.from({ length: itemsLeft - 1 }).map((_, idx) => (
-                                <div 
-                                  key={idx} 
-                                  className={`tile sub-tile pointer-events-none ${tileBaseClass} border-[1.5px] ${
-                                    isDarkMode 
-                                      ? (isNumSelected 
-                                          ? 'bg-[#2C2C2E] border-[#30D158]/50 shadow-[0_4px_12px_rgba(0,0,0,0.45)] brightness-[0.95] text-[#E5E5EA]' 
-                                          : 'bg-[#2C2C2E] border-[#3A3A3C]/80 shadow-md text-[#E5E5EA]')
-                                      : (isNumSelected
-                                          ? 'bg-[#C6D5CA] border-[#3E5C49]/35 shadow-[0_4px_10px_rgba(76,92,82,0.12)] text-[#3E5C49]'
-                                          : 'bg-[#E5DFD4] border-[#C8C0B4]/85 shadow-[0_2px_5px_rgba(72,66,59,0.06)] text-[#48423B]')
-                                  }`}
-                                  style={{ 
-                                    marginTop: '-100%',
-                                    zIndex: 10 - idx
-                                  }}
-                                >
-                                  <span className={`text-[25px] sm:text-[30px] font-sans font-bold opacity-[0.15] leading-none ${isNumSelected ? C.padCardSelOuter.replace('border-', 'text-') : C.padCardCheckText}`}>
+                                {/* top-tile 主卡 */}
+                                <div className={`tile main-tile z-20 ${tileBaseClass} border-[1.5px] ${
+                                  isNumSelected 
+                                    ? `${C.padCardSelBase} shadow-[0_4px_12px_rgba(76,133,119,0.2)] scale-[1.05]`
+                                    : tileBgClass
+                                }`}>
+                                  <span className={`text-[24px] sm:text-[28px] lg:text-[clamp(1.4rem,calc(var(--lg-card-size)*0.44),2.35rem)] font-sans leading-none ${isNumSelected ? 'font-black' : 'font-bold'}`}>
                                     {num}
                                   </span>
                                 </div>
-                              ))}
-                            </>
-                          )}
-                        </button>
+
+                                {/* sub-tiles 堆叠卡层 (mobile向下 / desktop向右) */}
+                                {itemsLeft > 1 && Array.from({ length: itemsLeft - 1 }).map((_, idx) => (
+                                  <div 
+                                    key={idx} 
+                                    className={`tile sub-tile pointer-events-none ${tileBaseClass} border-[1.5px] ${
+                                      isDarkMode 
+                                        ? (isNumSelected 
+                                            ? 'bg-[#2C2C2E] border-[#30D158]/50 shadow-[0_4px_12px_rgba(0,0,0,0.45)] brightness-[0.95] text-[#E5E5EA]' 
+                                            : 'bg-[#2C2C2E] border-[#3A3A3C]/80 shadow-md text-[#E5E5EA]')
+                                        : (isNumSelected
+                                            ? 'bg-[#C6D5CA] border-[#3E5C49]/35 shadow-[0_4px_10px_rgba(76,92,82,0.12)] text-[#3E5C49]'
+                                            : 'bg-[#E5DFD4] border-[#C8C0B4]/85 shadow-[0_2px_5px_rgba(72,66,59,0.06)] text-[#48423B]')
+                                    }`}
+                                    style={{ 
+                                      zIndex: 10 - idx
+                                    }}
+                                  >
+                                    <span className={`text-[24px] sm:text-[28px] lg:text-[clamp(1.4rem,calc(var(--lg-card-size)*0.44),2.35rem)] font-sans font-bold opacity-[0.15] leading-none ${isNumSelected ? C.padCardSelOuter.replace('border-', 'text-') : C.padCardCheckText}`}>
+                                      {num}
+                                    </span>
+                                  </div>
+                                ))}
+                              </>
+                            )}
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
               </>
             )}
+            </section>
 
           </motion.div>
         )}

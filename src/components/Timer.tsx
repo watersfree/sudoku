@@ -69,9 +69,9 @@ export const Timer: React.FC<TimerProps> = React.memo(({
     >
       <span className="sr-only">游戏用时 </span>
       <div className="flex flex-col items-center select-none">
-        <span className={`font-mono text-[10px] sm:text-xs font-bold ${pillTextClass} flex items-center gap-1`}>
+        <span className={`font-mono tabular-nums whitespace-nowrap text-[10px] sm:text-xs lg:text-[10.5px] xl:text-[11.5px] font-bold ${pillTextClass} flex items-center gap-1 lg:gap-0.5 xl:gap-1`}>
           <span
-            className={`w-1 sm:w-1.5 h-1 sm:h-1.5 rounded-full ${isPaused ? 'bg-amber-500 animate-pulse' : pillDotClass} transition-colors duration-300`}
+            className={`w-1.5 h-1.5 shrink-0 rounded-full ${isPaused ? 'bg-amber-500 animate-pulse' : pillDotClass} transition-colors duration-300`}
             aria-hidden="true"
           />
           {formatTime(seconds)}
