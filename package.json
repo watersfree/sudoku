@@ -1,0 +1,44 @@
+{
+  "name": "classic-sudoku-master",
+  "private": true,
+  "version": "2.0.4",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=127.0.0.1",
+    "verify": "tsx scripts/verify_puzzle_bank.js",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "build": "npm run verify && vite build && node scripts/generate_service_worker.js",
+    "preview": "vite preview",
+    "clean": "node scripts/clean.js",
+    "lint": "tsc --noEmit",
+    "android:build": "npm run build && npx cap sync android && node scripts/run_gradle.js :app:assembleDebug",
+    "android:release": "npm run build && npx cap sync android && node scripts/run_gradle.js :app:assembleRelease",
+    "android:sync": "npx cap sync android",
+    "android:test": "node scripts/run_gradle.js :app:testDebugUnitTest",
+    "android:instrumentation:build": "node scripts/run_gradle.js :app:assembleDebugAndroidTest",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.3.4",
+    "@capacitor/haptics": "^8.0.2",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/cli": "^8.3.4",
+    "@playwright/test": "^1.64.1",
+    "@tailwindcss/vite": "^4.1.14",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.4.3"
+  }
+}

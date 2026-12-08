@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数独游戏 (Vanilla JS 设计参考，不随应用发布)</title>
+  <!-- 引入 Tailwind CSS 便于移动端适配与排版 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google 护眼字体 Inter 和 Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-nums {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* 护眼配色与阴影 */
+    .bg-mint-soft {
+      background-color: #EBF7EE;
+    }
+    .bg-cream-cell {
+      background-color: #FFFDF9;
+    }
+    /* 双线分割 */
+    .sudoku-grid {
+      border: 3px solid #065F46; /* border-emerald-800 */
+    }
+    /* 笔记九宫格排布字体大小调整 */
+    .note-grid-item {
+      font-size: 0.65rem;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-mint-soft text-slate-800 min-h-screen flex flex-col items-center justify-between p-3 md:p-6 select-none">
+
+  <!-- 顶部头部区域 -->
+  <header class="w-full max-w-md flex justify-between items-center mb-2">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-emerald-900 flex items-center gap-2">
+        <span>🧩 经典数独</span>
+        <span class="text-xs bg-emerald-200 text-emerald-800 font-semibold px-2 py-0.5 rounded-full">Vanilla JS</span>
+      </h1>
+      <p class="text-[11px] text-emerald-700/80 mt-0.5">清爽扁平感，护眼薄荷绿主题</p>
+    </div>
+    
+    <!-- 难度切换器 -->
+    <div class="flex bg-emerald-800/10 p-1 rounded-lg gap-1 text-xs">
+      <button onclick="changeDifficulty('easy')" id="btn-easy" class="px-2.5 py-1 rounded-md font-medium transition-all duration-150 text-emerald-900 bg-white shadow-sm">简单</button>
+      <button onclick="changeDifficulty('medium')" id="btn-medium" class="px-2.5 py-1 rounded-md font-medium transition-all duration-150 text-emerald-800 hover:text-emerald-950">中等</button>
+      <button onclick="changeDifficulty('hard')" id="btn-hard" class="px-2.5 py-1 rounded-md font-medium transition-all duration-150 text-emerald-800 hover:text-emerald-950">困难</button>
+    </div>
+  </header>
+
+  <!-- 主游戏区域 -->
+  <main class="w-full max-w-md flex flex-col items-center gap-4">
+    
+    <!-- 数独棋盘 -->
+    <div class="w-full aspect-square bg-emerald-800/10 p-1 rounded-2xl shadow-xl flex items-center justify-center">
+      <div id="sudoku-board-container" class="sudoku-grid w-full h-full bg-emerald-900/40 rounded-xl grid grid-cols-9 gap-[1px] overflow-hidden">
+        <!-- 81个单元格在 JS 中动态绘制 -->
+      </div>
+    </div>
+
+    <!-- 填数模式及功能键控制区 -->
+    <div class="w-full flex flex-col gap-3 mt-1">
+      <!-- 辅助控制条：撤销、重做、提示、擦除、笔记切换 -->
+      <div class="grid grid-cols-5 gap-2 font-medium">
+        <!-- 撤销按钮 -->
+        <button onclick="triggerUndo()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-emerald-950/5 transition-all shadow-sm">
+          <span class="text-lg">↩️</span>
+          <span class="text-[10px] text-slate-500 mt-1">撤销</span>
+        </button>
+        <!-- 重做按钮 -->
+        <button onclick="triggerRedo()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-emerald-950/5 transition-all shadow-sm">
+          <span class="text-lg">↪️</span>
+          <span class="text-[10px] text-slate-500 mt-1">重做</span>
+        </button>
+        <!-- 提示按钮 -->
+        <button onclick="triggerHint()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-emerald-950/5 transition-all shadow-sm">
+          <span class="text-lg">💡</span>
+          <span class="text-[10px] text-slate-500 mt-1">提示</span>
+        </button>
+        <!-- 擦除按钮 -->
+        <button onclick="triggerErase()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-white hover:bg-emerald-50 active:scale-95 border border-emerald-950/5 transition-all shadow-sm">
+          <span class="text-lg">🗑️</span>
+          <span class="text-[10px] text-slate-500 mt-1">擦除</span>
+        </button>
+        <!-- 笔记模式切换 -->
+        <button id="pencil-btn" onclick="togglePencilMode()" class="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-slate-100 border-2 border-slate-300 hover:bg-slate-200 active:scale-95 transition-all shadow-sm relative">
+          <span class="text-lg">✏️</span>
+          <span id="pencil-status-text" class="text-[10px] text-slate-600 font-bold mt-1">常规</span>
+          <!-- 闪烁指示灯 -->
+          <span id="pencil-indicator" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+      </div>
+
+      <!-- 数字按键面板 (1-9) -->
+      <div class="grid grid-cols-9 gap-1.5 mt-1">
+        <!-- 我们将在 JS 中渲染 1 到 9 键，以便动态更新下方小字“还剩几个填满” -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 底部页脚说明 -->
+  <footer class="text-center text-[11px] text-slate-500/80 mt-4 max-w-md leading-relaxed">
+    <p>💡 专业标记：开启 ✏️ 笔记模式后，填入的小数字将严格按3x3宫格定位排布（例如数字5永远在中心位置）。同名数字带有暖色关联高亮，并自动触发冲突标红校验。</p>
+  </footer>
+
+  <!-- 核心逻辑 JS（原生 Vanilla JS 极简且模块化，可直接迁移于 Flutter/RN） -->
+  <script>
+    // ------------------------------------------------------------------------
+    // 1. 数据模型与状态定义 (State)
+    // ------------------------------------------------------------------------
+    let board = [];             // 81个 cell 数组
+    let selectedIndex = -1;     // 当前选中单元格的索引 (0-80)
+    let isPencilMode = false;   // 默认为填数模式（常规），true 则写笔记小字
+    let difficulty = 'easy';    // easy, medium, hard
+    let solution = [];          // 完整正确的 9x9 解答数组 (保存便于提示/核对)
+
+    // 撤销/重做堆栈 (Snapshots for Undo/Redo)
+    let undoStack = [];
+    let redoStack = [];
+
+    // ------------------------------------------------------------------------
+    // 2. 数独数表生成与求解逻辑 (核心算法模块)
+    // ------------------------------------------------------------------------
+    
+    // 校验在 board[row][col] 贴进去 val 是否安全
+    function isValidPlace(grid, row, col, val) {
+      for (let i = 0; i < 9; i++) {
+        if (grid[row][i] === val && i !== col) return false;
+        if (grid[i][col] === val && i !== row) return false;
+      }
+      const startRow = Math.floor(row / 3) * 3;
+      const startCol = Math.floor(col / 3) * 3;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const curR = startRow + r;
+          const curC = startCol + c;
+          if (grid[curR][curC] === val && (curR !== row || curC !== col)) return false;
+        }
+      }
+      return true;
+    }
+
+    // 经典回溯数独求解器
+    function solveSudoku(grid) {
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (grid[r][c] === 0) {
+            for (let num = 1; num <= 9; num++) {
+              if (isValidPlace(grid, r, c, num)) {
+                grid[r][c] = num;
+                if (solveSudoku(grid)) return true;
+                grid[r][c] = 0;
+              }
+            }
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    // 生成终盘解
+    function generateSolvedBoard() {
+      const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+      // 快速填充对角线大宫(互相独立可以随机打散填充以节省生成时间)
+      for (let b = 0; b < 9; b += 4) {
+        const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+        let idx = 0;
+        const startRow = Math.floor(b / 3) * 3;
+        const startCol = (b % 3) * 3;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            grid[startRow + r][startCol + c] = nums[idx++];
+          }
+        }
+      }
+      solveSudoku(grid);
+      return grid;
+    }
+
+    // 开启新局：生成谜题
+    function generateNewPuzzle() {
+      const fullGrid = generateSolvedBoard();
+      solution = fullGrid.map(row => [...row]); // 深拷贝结果
+
+      // 决定去掉的个数
+      let holes = 36;
+      if (difficulty === 'medium') holes = 48;
+      if (difficulty === 'hard') holes = 55;
+
+      const keys = Array.from({ length: 81 }, (_, i) => i).sort(() => Math.random() - 0.5);
+      const puzzleGrid = fullGrid.map(row => [...row]);
+      for (let i = 0; i < holes; i++) {
+        const idx = keys[i];
+        const r = Math.floor(idx / 9);
+        const c = idx % 9;
+        puzzleGrid[r][c] = 0;
+      }
+
+      // 重构一维平铺 81 单元格状态
+      board = [];
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const val = puzzleGrid[r][c];
+          board.push({
+            row: r,
+            col: c,
+            box: Math.floor(r / 3) * 3 + Math.floor(c / 3),
+            val: val,
+            isGiven: val !== 0,
+            notes: [],          // 空候选数列表
+            hasConflict: false  // 冲突标记
+          });
+        }
+      }
+
+      // 重置历史记录栈
+      undoStack = [];
+      redoStack = [];
+      selectedIndex = -1;
+      
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    // ------------------------------------------------------------------------
+    // 3. 冲突校验
+    // ------------------------------------------------------------------------
+    function detectPathConflicts() {
+      board.forEach(cell => cell.hasConflict = false);
+      for (let i = 0; i < 81; i++) {
+        const c1 = board[i];
+        if (c1.val === 0) continue;
+        for (let j = i + 1; j < 81; j++) {
+          const c2 = board[j];
+          if (c2.val === 0) continue;
+          if (c1.val === c2.val) {
+            if (c1.row === c2.row || c1.col === c2.col || c1.box === c2.box) {
+              c1.hasConflict = true;
+              c2.hasConflict = true;
+            }
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 4. Undo / Redo 操作历史快照存盘
+    // ------------------------------------------------------------------------
+    function saveHistory() {
+      // 捕获当前的棋盘数据副本并放进 undoStack 
+      const snap = {
+        vals: board.map(c => c.val),
+        notes: board.map(c => [...c.notes])
+      };
+      undoStack.push(snap);
+      redoStack = []; // 每次手动修改事件发生，清空重做队列
+    }
+
+    function triggerUndo() {
+      if (undoStack.length === 0) return;
+      const snap = undoStack.pop();
+      // 将当前放入 redoStack 中
+      redoStack.push({
+        vals: board.map(c => c.val),
+        notes: board.map(c => [...c.notes])
+      });
+      // 还原
+      board.forEach((cell, idx) => {
+        cell.val = snap.vals[idx];
+        cell.notes = [...snap.notes[idx]];
+      });
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    function triggerRedo() {
+      if (redoStack.length === 0) return;
+      const snap = redoStack.pop();
+      undoStack.push({
+        vals: board.map(c => c.val),
+        notes: board.map(c => [...c.notes])
+      });
+      board.forEach((cell, idx) => {
+        cell.val = snap.vals[idx];
+        cell.notes = [...snap.notes[idx]];
+      });
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    // ------------------------------------------------------------------------
+    // 5. 其他功能交互 (Hint, Erase, Pencil Mode)
+    // ------------------------------------------------------------------------
+    function triggerHint() {
+      if (selectedIndex === -1) {
+        alert('请先选择一个格子来进行提示值填充');
+        return;
+      }
+      const cell = board[selectedIndex];
+      if (cell.isGiven) return;
+      
+      saveHistory();
+      const corrVal = solution[cell.row][cell.col];
+      cell.val = corrVal;
+      cell.notes = []; // 清空笔记
+      
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    function triggerErase() {
+      if (selectedIndex === -1) return;
+      const cell = board[selectedIndex];
+      if (cell.isGiven) return;
+      
+      saveHistory();
+      cell.val = 0;
+      cell.notes = [];
+      
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    function togglePencilMode() {
+      isPencilMode = !isPencilMode;
+      const btn = document.getElementById('pencil-btn');
+      const text = document.getElementById('pencil-status-text');
+      const ind = document.getElementById('pencil-indicator');
+      
+      if (isPencilMode) {
+        btn.className = "flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-orange-100 border-2 border-orange-400 active:scale-95 transition-all shadow-sm relative";
+        text.innerText = "笔记模式";
+        text.className = "text-[10px] text-orange-700 font-bold mt-1";
+        ind.className = "absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 animate-ping";
+      } else {
+        btn.className = "flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-slate-100 border-2 border-slate-300 hover:bg-slate-200 active:scale-95 transition-all shadow-sm relative";
+        text.innerText = "常规填数";
+        text.className = "text-[10px] text-slate-600 font-bold mt-1";
+        ind.className = "absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400";
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 6. UI 单元格点击高亮渲染与关联逻辑
+    // ------------------------------------------------------------------------
+    function selectCell(idx) {
+      selectedIndex = idx;
+      renderBoardGrid();
+    }
+
+    // 输入数字响应
+    function handleNumberInput(num) {
+      if (selectedIndex === -1) return;
+      const cell = board[selectedIndex];
+      if (cell.isGiven) return; // 原始底图不能改写
+
+      saveHistory();
+
+      if (isPencilMode) {
+        // 笔记模式
+        cell.val = 0; // 填空
+        const index = cell.notes.indexOf(num);
+        if (index > -1) {
+          cell.notes.splice(index, 1); // 存在则抹掉
+        } else {
+          cell.notes.push(num); // 不存在则推入
+          cell.notes.sort((a,b) => a-b);
+        }
+      } else {
+        // 常规填数
+        if (cell.val === num) {
+          cell.val = 0; // 点击同数值代表擦除
+        } else {
+          cell.val = num;
+          cell.notes = []; // 清空可能残留的候选笔记
+        }
+      }
+
+      detectPathConflicts();
+      renderBoardGrid();
+      renderNumberKeys();
+    }
+
+    function changeDifficulty(diff) {
+      difficulty = diff;
+      ['easy', 'medium', 'hard'].forEach(d => {
+        const el = document.getElementById(`btn-${d}`);
+        if(d === diff) {
+          el.className = "px-2.5 py-1 rounded-md font-medium transition-all duration-150 text-emerald-900 bg-white shadow-sm";
+        } else {
+          el.className = "px-2.5 py-1 rounded-md font-medium transition-all duration-150 text-emerald-800 hover:text-emerald-950 hover:bg-white/40";
+        }
+      });
+      generateNewPuzzle();
+    }
+
+    // ------------------------------------------------------------------------
+    // 7. 动态 UI 渲染引擎
+    // ------------------------------------------------------------------------
+    
+    // 渲染数独棋盘网格
+    function renderBoardGrid() {
+      const container = document.getElementById('sudoku-board-container');
+      container.innerHTML = '';
+
+      // 获取当前被选中单元格的信息，方便计算关联高亮
+      const selCell = selectedIndex >= 0 ? board[selectedIndex] : null;
+
+      for (let idx = 0; idx < 81; idx++) {
+        const cell = board[idx];
+        const isSelected = selectedIndex === idx;
+        
+        // 1) 关联和高亮规则计算
+        let highlightClass = "bg-cream-cell"; // 默认底色
+        
+        if (isSelected) {
+          // 被选中的格子：清爽浅蓝色
+          highlightClass = "bg-[#D1E8FF]";
+        } else if (selCell) {
+          // 有被选中的单元格
+          const isSameVal = cell.val !== 0 && cell.val === selCell.val;
+          const isPeer = cell.row === selCell.row || cell.col === selCell.col || cell.box === selCell.box;
+          
+          if (isSameVal) {
+            // 盘面所有与当前选择格子数值相同的：暖柔高亮
+            highlightClass = "bg-[#FFF2CC]"; 
+          } else if (isPeer) {
+            // 同行同列同大宫的格子：极软薄绿高亮
+            highlightClass = "bg-[#EAF5EC]";
+          }
+        }
+
+        // 冲突红色
+        if (cell.hasConflict) {
+          highlightClass = "bg-[#FADBD8]";
+        }
+
+        // 粗线和细线条边界
+        let borderClass = "border-r border-b border-emerald-900/10";
+        if ((cell.col + 1) % 3 === 0 && cell.col < 8) {
+          borderClass += " border-r-2 border-emerald-900/60";
+        }
+        if ((cell.row + 1) % 3 === 0 && cell.row < 8) {
+          borderClass += " border-b-2 border-emerald-900/60";
+        }
+
+        const cellEl = document.createElement('div');
+        cellEl.className = `relative aspect-square flex items-center justify-center cursor-pointer transition-all duration-150 ${highlightClass} ${borderClass}`;
+        cellEl.setAttribute('onclick', `selectCell(${idx})`);
+
+        // 2) 填充内容展示
+        if (cell.val !== 0) {
+          // 已经填入了数字
+          const textEl = document.createElement('span');
+          // 初始题目使用加粗大字，后续填入的使用普通大字。如果是冲突数则标红显示
+          let textStyle = "text-xl font-semibold text-slate-800";
+          if (cell.isGiven) {
+            textStyle = "text-2xl font-extrabold text-[#0B3C2D]"; // 经典的森林深绿作为题面
+          } else if (cell.hasConflict) {
+            textStyle = "text-xl font-bold text-red-600 animate-pulse";
+          } else {
+            textStyle = "text-xl font-medium text-blue-600";
+          }
+          textEl.className = `${textStyle} font-mono-nums`;
+          textEl.innerText = cell.val;
+          cellEl.appendChild(textEl);
+        } else if (cell.notes.length > 0) {
+          // 有笔记/辅数：进行严格九宫格排布
+          const gridEl = document.createElement('div');
+          gridEl.className = "grid grid-cols-3 grid-rows-3 w-full h-full p-[3px] gap-[2px]";
+          
+          // 渲染 1 - 9 代位符
+          for (let val = 1; val <= 9; val++) {
+            const digitEl = document.createElement('div');
+            digitEl.className = "flex items-center justify-center note-grid-item font-mono-nums text-slate-500/90 font-bold select-none";
+            if (cell.notes.includes(val)) {
+              digitEl.innerText = val;
+            }
+            gridEl.appendChild(digitEl);
+          }
+          cellEl.appendChild(gridEl);
+        }
+
+        container.appendChild(cellEl);
+      }
+    }
+
+    // 渲染底部数字功能键
+    function renderNumberKeys() {
+      // 统计每个数字剩余几个未填
+      const counts = Array(10).fill(9); // 数字 1-9 对应可放置 9 次
+      board.forEach(c => {
+        if (c.val >= 1 && c.val <= 9) {
+          counts[c.val]--;
+        }
+      });
+
+      const digitsContainer = document.querySelector('.grid.grid-cols-9.gap-1\\.5');
+      digitsContainer.innerHTML = '';
+
+      for (let num = 1; num <= 9; num++) {
+        const countLeft = Math.max(0, counts[num]);
+        const isComplete = countLeft === 0;
+
+        const keyBtn = document.createElement('button');
+        keyBtn.setAttribute('onclick', `handleNumberInput(${num})`);
+        
+        // 如果该数字填完了，样式呈现淡灰色，或者突出完成感
+        let btnStyle = "bg-white text-emerald-950 border border-emerald-800/20";
+        if (isComplete) {
+          btnStyle = "bg-emerald-900/10 text-slate-400 border border-transparent";
+        }
+
+        keyBtn.className = `flex flex-col items-center justify-center py-2 px-1 rounded-xl shadow-sm transition-all duration-150 active:scale-90 select-none ${btnStyle}`;
+        
+        // 显示大标题数字和下排小黑点或余量信息描述
+        const numText = document.createElement('span');
+        numText.className = `text-lg font-bold font-mono-nums ${isComplete ? 'text-slate-400/80 line-through' : ''}`;
+        numText.innerText = num;
+        
+        const subDot = document.createElement('span');
+        if (isComplete) {
+          subDot.className = "text-[9px] text-emerald-600 font-bold mt-0.5";
+          subDot.innerText = "✓";
+        } else {
+          subDot.className = "text-[9px] text-slate-500 font-bold mt-0.5";
+          subDot.innerText = countLeft;
+        }
+
+        keyBtn.appendChild(numText);
+        keyBtn.appendChild(subDot);
+        digitsContainer.appendChild(keyBtn);
+      }
+    }
+
+    // 键盘监听：可以直接使用键盘输入数字和进行控制，极大提升网页端体验
+    document.addEventListener('keydown', (e) => {
+      if (e.key >= '1' && e.key <= '9') {
+        handleNumberInput(parseInt(e.key));
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        triggerErase();
+      } else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
+        triggerUndo();
+      } else if (e.key === 'y' && (e.ctrlKey || e.metaKey)) {
+        triggerRedo();
+      } else if (e.key === 'p') {
+        togglePencilMode();
+      }
+    });
+
+    // ------------------------------------------------------------------------
+    // 初始化自启动
+    // ------------------------------------------------------------------------
+    window.onload = () => {
+      generateNewPuzzle();
+    };
+  </script>
+</body>
+</html>

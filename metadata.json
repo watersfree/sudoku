@@ -1,0 +1,6 @@
+{
+  "name": "数独大师",
+  "description": "离线优先的经典数独游戏，支持六档难度、每日挑战、数字优先输入、候选笔记、检查点和 Android。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["OFFLINE_GAME", "LOCAL_PERSISTENCE", "ANDROID_CAPACITOR"]
+}
